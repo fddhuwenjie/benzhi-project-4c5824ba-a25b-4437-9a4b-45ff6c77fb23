@@ -3,7 +3,6 @@ package application
 import (
 	"crypto/rand"
 	"encoding/hex"
-	"sync"
 	"time"
 
 	"benzhi-project-4c5824ba-a25b-4437-9a4b-45ff6c77fb23/internal/domain"
@@ -13,8 +12,6 @@ type Service struct {
 	repository Repository
 	clock      Clock
 	ids        IDGenerator
-	auditMu    sync.RWMutex
-	auditCache map[string][]domain.AuditEvent
 }
 
 func NewService(repository Repository, clock Clock, ids IDGenerator) *Service {
@@ -28,7 +25,6 @@ func NewService(repository Repository, clock Clock, ids IDGenerator) *Service {
 		repository: repository,
 		clock:      clock,
 		ids:        ids,
-		auditCache: make(map[string][]domain.AuditEvent),
 	}
 }
 

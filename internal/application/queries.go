@@ -31,25 +31,10 @@ func (s *Service) ListCases(ctx context.Context) ([]CaseView, error) {
 }
 
 func (s *Service) AuditTimeline(ctx context.Context, id string) ([]domain.AuditEvent, error) {
-	s.auditMu.RLock()
-	if cached, ok := s.auditCache[id]; ok {
-		result := append([]domain.AuditEvent(nil), cached...)
-		s.auditMu.RUnlock()
-		return result, nil
-	}
-	s.auditMu.RUnlock()
-
 	if _, err := s.repository.Get(ctx, id); err != nil {
 		return nil, err
 	}
-	events, err := s.repository.Audit(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	s.auditMu.Lock()
-	s.auditCache[id] = append([]domain.AuditEvent(nil), events...)
-	s.auditMu.Unlock()
-	return events, nil
+	return s.repository.Audit(ctx, id)
 }
 
 func (s *Service) AuditTimelineFiltered(ctx context.Context, id, eventType, actor string, from, to time.Time, cursor string, limit int) ([]domain.AuditEvent, string, error) {
