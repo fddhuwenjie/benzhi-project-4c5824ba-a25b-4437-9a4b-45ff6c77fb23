@@ -2,7 +2,6 @@ package application
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"benzhi-project-4c5824ba-a25b-4437-9a4b-45ff6c77fb23/internal/domain"
@@ -25,9 +24,6 @@ func (s *Service) RegisterDeviation(ctx context.Context, id string, cmd Register
 			Severity: cmd.Severity, Impact: cmd.Impact, Containment: cmd.Containment, Actor: cmd.Actor, At: s.clock.Now()})
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrConflict) {
-			return CaseView{}, errors.New(err.Error())
-		}
 		return CaseView{}, err
 	}
 	return makeView(saved), nil
@@ -46,9 +42,6 @@ func (s *Service) ContainDeviation(ctx context.Context, id, deviationID string, 
 		return c.ContainDeviation(deviationID, cmd.Containment, cmd.Actor, s.clock.Now())
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrConflict) {
-			return CaseView{}, errors.New(err.Error())
-		}
 		return CaseView{}, err
 	}
 	return makeView(saved), nil
@@ -72,9 +65,6 @@ func (s *Service) PlanRemediation(ctx context.Context, id, deviationID string, c
 			DueAt: cmd.DueAt, TargetCheckpoints: cmd.TargetCheckpoints, Standards: cmd.Standards, Actor: cmd.Actor, At: s.clock.Now()})
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrConflict) {
-			return CaseView{}, errors.New(err.Error())
-		}
 		return CaseView{}, err
 	}
 	return makeView(saved), nil

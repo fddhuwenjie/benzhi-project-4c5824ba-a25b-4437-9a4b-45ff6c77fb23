@@ -2,7 +2,6 @@ package application
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"benzhi-project-4c5824ba-a25b-4437-9a4b-45ff6c77fb23/internal/domain"
@@ -27,9 +26,6 @@ func (s *Service) RecordPreflight(ctx context.Context, id string, cmd RecordPref
 			CheckedBy: cmd.Actor, CheckedAt: cmd.CheckedAt, At: s.clock.Now()})
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrConflict) {
-			return CaseView{}, errors.New(err.Error())
-		}
 		return CaseView{}, err
 	}
 	return makeView(saved), nil
@@ -45,9 +41,6 @@ func (s *Service) SubmitExecution(ctx context.Context, id string, cmd SubmitExec
 		return c.SubmitForExecution(cmd.Actor, s.clock.Now())
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrConflict) {
-			return CaseView{}, errors.New(err.Error())
-		}
 		return CaseView{}, err
 	}
 	return makeView(saved), nil
@@ -72,9 +65,6 @@ func (s *Service) RecordCheckpoint(ctx context.Context, id string, cmd RecordChe
 			EvidenceRef: cmd.EvidenceRef, RecordedBy: cmd.Actor, At: s.clock.Now()})
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrConflict) {
-			return CaseView{}, errors.New(err.Error())
-		}
 		return CaseView{}, err
 	}
 	return makeView(saved), nil
@@ -96,9 +86,6 @@ func (s *Service) CorrectCheckpoint(ctx context.Context, id, checkpointID string
 		return c.CorrectLastCheckpoint(domain.CheckpointCorrection{CheckpointID: checkpointID, MeasuredValue: cmd.MeasuredValue, Unit: cmd.Unit, EvidenceRef: cmd.EvidenceRef, Reason: cmd.Reason, Actor: cmd.Actor, At: s.clock.Now()})
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrConflict) {
-			return CaseView{}, errors.New(err.Error())
-		}
 		return CaseView{}, err
 	}
 	return makeView(saved), nil
