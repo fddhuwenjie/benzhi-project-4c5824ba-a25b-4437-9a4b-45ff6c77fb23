@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"encoding/json"
 	"sort"
 	"strings"
 	"time"
@@ -73,7 +74,7 @@ func (s *Service) ArchiveSummary(ctx context.Context, id string) (*domain.Archiv
 	cached := s.archiveCache[id]
 	s.archiveMu.RUnlock()
 	if cached != nil {
-		return cached, nil
+		return cloneArchiveSummary(cached), nil
 	}
 
 	c, err := s.repository.Get(ctx, id)
@@ -84,8 +85,26 @@ func (s *Service) ArchiveSummary(ctx context.Context, id string) (*domain.Archiv
 		return nil, domain.ErrInvalidState
 	}
 	c.Archive.HashValid = c.Archive.VerifyHash()
+	original := cloneArchiveSummary(c.Archive)
 	s.archiveMu.Lock()
-	s.archiveCache[id] = c.Archive
+	s.archiveCache[id] = original
 	s.archiveMu.Unlock()
-	return c.Archive, nil
+	return cloneArchiveSummary(original), nil
+}
+
+// cloneArchiveSummary 返回封存摘要的深拷贝，确保调用方对返回对象的修改不会影响
+// 缓存或领域层持有的原始封存摘要，从而保持并发查询之间的状态隔离。
+func cloneArchiveSummary(source *domain.ArchiveSummary) *domain.ArchiveSummary {
+	if source == nil {
+		return nil
+	}
+	var cloned domain.ArchiveSummary
+	raw, err := json.Marshal(source)
+	if err != nil {
+		return nil
+	}
+	if err := json.Unmarshal(raw, &cloned); err != nil {
+		return nil
+	}
+	return &cloned
 }
