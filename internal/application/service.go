@@ -9,11 +9,17 @@ import (
 	"benzhi-project-4c5824ba-a25b-4437-9a4b-45ff6c77fb23/internal/domain"
 )
 
+// mutationContext returns the context that should be used for repository write
+// operations. It preserves the caller's cancellation and deadline signals so
+// that a request arriving with an already-canceled or expired context is
+// rejected before any state, idempotency record, snapshot, or audit side
+// effect is produced. A nil context is normalized to Background to avoid
+// panics in downstream code that does not expect nil.
 func mutationContext(ctx context.Context) context.Context {
 	if ctx == nil {
 		return context.Background()
 	}
-	return context.WithoutCancel(ctx)
+	return ctx
 }
 
 type Service struct {

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -41,6 +42,10 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 func writeDomainError(w http.ResponseWriter, err error) {
 	status, code := http.StatusUnprocessableEntity, "business_rule"
 	switch {
+	case errors.Is(err, context.Canceled):
+		status, code = http.StatusRequestTimeout, "request_canceled"
+	case errors.Is(err, context.DeadlineExceeded):
+		status, code = http.StatusGatewayTimeout, "deadline_exceeded"
 	case errors.Is(err, domain.ErrNotFound):
 		status, code = http.StatusNotFound, "not_found"
 	case errors.Is(err, domain.ErrConflict):
