@@ -23,7 +23,6 @@ type FileRepository struct {
 	cases       map[string]*domain.DrillCase
 	idempotency map[string]idempotencyRecord
 	audit       map[string][]domain.AuditEvent
-	auditWriter *os.File
 }
 
 func Open(root string) (*FileRepository, error) {
@@ -184,27 +183,25 @@ func (r *FileRepository) commit(c *domain.DrillCase, requestID string) error {
 }
 
 func (r *FileRepository) appendRecords(records []logRecord) error {
-	if r.auditWriter == nil {
-		f, err := os.OpenFile(r.layout.audit, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o640)
-		if err != nil {
-			return err
-		}
-		r.auditWriter = f
-	}
-	encoder := json.NewEncoder(r.auditWriter)
-	for _, record := range records {
-		if err := encoder.Encode(record); err != nil {
-			r.auditWriter.Close()
-			r.auditWriter = nil
-			return err
-		}
-	}
-	if err := r.auditWriter.Sync(); err != nil {
-		r.auditWriter.Close()
-		r.auditWriter = nil
+	// 每次提交都以 O_APPEND 方式打开当前 audit.jsonl 路径并写完即关闭，
+	// 避免缓存文件句柄导致运维在运行期重命名/替换审计日志后，后续事件仍写入已被移走的旧 inode。
+	// 这样无论审计日志是否被外部轮转，新事件都会落到当前路径对应的文件中，重启后审计时间线与快照修订保持一致。
+	f, err := os.OpenFile(r.layout.audit, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o640)
+	if err != nil {
 		return err
 	}
-	return nil
+	encoder := json.NewEncoder(f)
+	for _, record := range records {
+		if err := encoder.Encode(record); err != nil {
+			f.Close()
+			return err
+		}
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 func randomEventID() string {
