@@ -62,6 +62,7 @@ func cloneDeviations(source []domain.Deviation) []domain.Deviation {
 		cloned[i].ClosedAt = cloneTime(source[i].ClosedAt)
 		cloned[i].TargetCheckpoints = cloneValues(source[i].TargetCheckpoints)
 		cloned[i].RerunResults = cloneValues(source[i].RerunResults)
+		cloned[i].Standards = cloneStandards(source[i].Standards)
 		if source[i].Extension != nil {
 			extension := *source[i].Extension
 			extension.DecidedAt = cloneTime(source[i].Extension.DecidedAt)
@@ -77,6 +78,17 @@ func cloneTime(source *time.Time) *time.Time {
 	}
 	cloned := *source
 	return &cloned
+}
+
+func cloneStandards(source map[string]domain.RerunStandard) map[string]domain.RerunStandard {
+	if source == nil {
+		return nil
+	}
+	cloned := make(map[string]domain.RerunStandard, len(source))
+	for k, v := range source {
+		cloned[k] = v
+	}
+	return cloned
 }
 
 func cloneValues[T any](source []T) []T {
