@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>发射台频率切换演练闭环工作台</title>
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">广播发射台 · 过程合规</p>
+      <h1>频率切换演练工作台</h1>
+    </div>
+    <div id="connection" class="connection">系统就绪</div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="side-title"><h2>演练个案</h2><button id="new-case" class="icon-button" title="新建个案" aria-label="新建个案">＋</button></div>
+      <div id="case-list" class="case-list"></div>
+    </aside>
+    <main id="workspace" class="workspace">
+      <section id="empty-state" class="empty-state">
+        <p class="empty-mark">TX</p>
+        <h2>选择一个演练个案</h2>
+        <p>从左侧继续现有流程，或创建新的频率切换演练。</p>
+        <button class="primary" data-action="show-create">新建演练个案</button>
+      </section>
+
+      <section id="create-view" class="hidden">
+        <div class="section-heading"><div><p class="eyebrow">方案建档</p><h2>新建频率切换演练</h2></div></div>
+        <form id="create-form" class="form-grid">
+          <label>站点标识<input name="site_code" required placeholder="例如 TX-SH-01"></label>
+          <label>目标频率<input name="target_frequency" required placeholder="例如 103.7 MHz"></label>
+          <label>备用链路<input name="fallback_path" required placeholder="例如 微波备链 B"></label>
+          <label>计划开始<input name="planned_start_at" type="datetime-local" required></label>
+          <label>计划结束<input name="planned_end_at" type="datetime-local" required></label>
+          <label>演练负责人<input name="lead_engineer" required></label>
+          <label>参与角色<input name="participant_roles" required placeholder="值班工程师,传输负责人,复核员"></label>
+          <div class="form-actions"><button type="button" class="quiet" data-action="cancel-create">取消</button><button class="primary" type="submit">创建草稿</button></div>
+        </form>
+      </section>
+
+      <section id="detail-view" class="hidden">
+        <div class="case-header">
+          <div><p id="case-site" class="eyebrow"></p><h2 id="case-title"></h2><p id="case-meta" class="muted"></p></div>
+          <div class="case-state"><span id="status-badge" class="status"></span><span id="revision" class="revision"></span></div>
+        </div>
+        <ol id="stepper" class="stepper" aria-label="演练进度"></ol>
+        <div id="notice" class="notice hidden" role="status"></div>
+
+        <section class="work-section" id="overview-section">
+          <div class="section-heading"><div><p class="eyebrow">计划信息</p><h3>演练概览</h3></div></div>
+          <dl id="overview" class="facts"></dl>
+        </section>
+
+        <section class="work-section" id="preflight-section">
+          <div class="section-heading"><div><p class="eyebrow">01 · 启动门禁</p><h3>预检清单</h3></div><span id="blocker-count" class="counter"></span></div>
+          <div id="preflight-list" class="matrix"></div>
+          <div id="submit-panel" class="action-row hidden"><p>四项启动条件全部通过后可提交执行。</p><button id="submit-execution" class="primary">提交为待执行</button></div>
+        </section>
+
+        <section class="work-section" id="execution-section">
+          <div class="section-heading"><div><p class="eyebrow">02 · 现场执行</p><h3>检查点时间线</h3></div><span id="progress-count" class="counter"></span></div>
+          <div id="timeline" class="timeline"></div>
+          <form id="checkpoint-form" class="inline-form hidden">
+            <input name="code" type="hidden">
+            <label>实测读数<input name="measured_value" required></label>
+            <label>单位<input name="unit" placeholder="MHz / dB / 状态"></label>
+            <label>判定<select name="outcome"><option value="pass">通过</option><option value="fail">异常</option></select></label>
+            <label>证据引用<input name="evidence_ref" required placeholder="记录编号或文件路径"></label>
+            <button class="primary" type="submit">记录检查点</button>
+          </form>
+        </section>
+
+        <section class="work-section" id="deviation-section">
+          <div class="section-heading"><div><p class="eyebrow">03 · 偏差闭环</p><h3>偏差与整改</h3></div></div>
+          <div id="deviation-list" class="deviation-list"></div>
+          <form id="deviation-form" class="form-grid compact hidden">
+            <label>关联检查点<select name="checkpoint_id"></select></label>
+            <label>严重度<select name="severity"><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select></label>
+            <label class="wide">影响描述<textarea name="impact" required></textarea></label>
+            <label class="wide">临时控制措施<textarea name="containment" placeholder="可稍后补录；未受控时流程暂停"></textarea></label>
+            <div class="form-actions"><button class="danger" type="submit">登记偏差</button></div>
+          </form>
+        </section>
+
+        <section class="work-section" id="archive-section">
+          <div class="section-heading"><div><p class="eyebrow">04 · 最终复核</p><h3>签署与封存</h3></div></div>
+          <form id="archive-form" class="inline-form hidden">
+            <label class="grow">最终结论<textarea name="conclusion" required placeholder="确认演练目标达成、证据完整"></textarea></label>
+            <button class="primary" type="submit">签署并封存</button>
+          </form>
+          <div id="archive-summary" class="archive-summary hidden"></div>
+        </section>
+
+        <section class="work-section">
+          <div class="section-heading"><div><p class="eyebrow">审计追踪</p><h3>事件时间线</h3></div><button id="refresh-audit" class="quiet">刷新</button></div>
+          <div id="audit-list" class="audit-list"></div>
+        </section>
+      </section>
+    </main>
+  </div>
+  <template id="deviation-template"><article class="deviation"><div class="deviation-head"></div><div class="deviation-body"></div><div class="deviation-action"></div></article></template>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>
